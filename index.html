@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>US Personal Income Tax Calculator — 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .fade-in { animation: fadeIn 0.3s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .bracket-bar-segment { transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+    .result-card { transition: all 0.3s ease; }
+    .result-card:hover { transform: translateY(-1px); }
+    .radio-toggle input:checked + label { background-color: #1e3a5f; color: white; border-color: #1e3a5f; }
+    .tax-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: { 50: '#f0f4f8', 100: '#d9e2ec', 200: '#bcccdc', 300: '#9fb3c8', 400: '#829ab1', 500: '#627d98', 600: '#486581', 700: '#334e68', 800: '#243b53', 900: '#102a43' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="text-center mb-10">
+      <div class="inline-flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-bold text-navy-900">US Tax Calculator</h1>
+      </div>
+      <p class="text-navy-500 text-sm font-medium tracking-wide">2026 Federal Income Tax — Real-Time Estimate</p>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+      <!-- LEFT: Input Form -->
+      <div class="lg:col-span-2">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sticky top-8">
+          <h2 class="text-lg font-semibold text-navy-800 mb-6 flex items-center gap-2">
+            <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            Your Information
+          </h2>
+
+          <div class="space-y-5">
+            <!-- Filing Status -->
+            <div>
+              <label class="block text-sm font-medium text-navy-700 mb-1.5">Filing Status</label>
+              <select id="filingStatus" class="tax-input w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-navy-800 font-medium focus:outline-none transition-all">
+                <option value="single">Single</option>
+                <option value="married">Married Filing Jointly</option>
+                <option value="head">Head of Household</option>
+              </select>
+            </div>
+
+            <!-- Gross Income -->
+            <div>
+              <label class="block text-sm font-medium text-navy-700 mb-1.5">Gross Income / W-2 Wages</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-400 font-semibold">$</span>
+                <input type="text" id="grossIncome" inputmode="numeric" placeholder="0.00"
+                  class="tax-input w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-navy-800 font-medium focus:outline-none transition-all" />
+              </div>
+            </div>
+
+            <!-- Pre-Tax Contributions -->
+            <div>
+              <label class="block text-sm font-medium text-navy-700 mb-1.5">Pre-Tax Contributions (401k / HSA)</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-400 font-semibold">$</span>
+                <input type="text" id="pretaxContributions" inputmode="numeric" placeholder="0.00"
+                  class="tax-input w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-navy-800 font-medium focus:outline-none transition-all" />
+              </div>
+            </div>
+
+            <!-- Deduction Type -->
+            <div>
+              <label class="block text-sm font-medium text-navy-700 mb-2">Deduction Type</label>
+              <div class="radio-toggle grid grid-cols-2 gap-2">
+                <input type="radio" name="deductionType" id="deductionStandard" value="standard" checked class="hidden" />
+                <label for="deductionStandard" class="cursor-pointer text-center px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-medium text-navy-600 transition-all hover:border-blue-300">
+                  Standard
+                </label>
+                <input type="radio" name="deductionType" id="deductionItemized" value="itemized" class="hidden" />
+                <label for="deductionItemized" class="cursor-pointer text-center px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-medium text-navy-600 transition-all hover:border-blue-300">
+                  Itemized
+                </label>
+              </div>
+            </div>
+
+            <!-- Itemized Amount (hidden by default) -->
+            <div id="itemizedSection" class="hidden fade-in">
+              <label class="block text-sm font-medium text-navy-700 mb-1.5">Itemized Deduction Amount</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-400 font-semibold">$</span>
+                <input type="text" id="itemizedAmount" inputmode="numeric" placeholder="0.00"
+                  class="tax-input w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-navy-800 font-medium focus:outline-none transition-all" />
+              </div>
+            </div>
+
+            <!-- Standard Deduction Display -->
+            <div class="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
+              <p class="text-xs text-blue-600 font-medium uppercase tracking-wide mb-0.5">Standard Deduction (2026)</p>
+              <p id="standardDeductionDisplay" class="text-lg font-bold text-blue-700">$16,100.00</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Results Panel -->
+      <div class="lg:col-span-3 space-y-6">
+        <!-- Summary Cards Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="result-card bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-xs text-navy-400 font-medium uppercase tracking-wide mb-1">AGI</p>
+            <p id="displayAGI" class="text-xl font-bold text-navy-800">$0.00</p>
+          </div>
+          <div class="result-card bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-xs text-navy-400 font-medium uppercase tracking-wide mb-1">Deduction</p>
+            <p id="displayDeduction" class="text-xl font-bold text-navy-800">$0.00</p>
+          </div>
+          <div class="result-card bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-xs text-navy-400 font-medium uppercase tracking-wide mb-1">Taxable Income</p>
+            <p id="displayTaxable" class="text-xl font-bold text-navy-800">$0.00</p>
+          </div>
+          <div class="result-card bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-xs text-navy-400 font-medium uppercase tracking-wide mb-1">Marginal Rate</p>
+            <p id="displayMarginal" class="text-xl font-bold text-indigo-600">0%</p>
+          </div>
+        </div>
+
+        <!-- Main Tax Owed Card -->
+        <div class="bg-gradient-to-br from-navy-800 to-navy-900 rounded-2xl p-6 sm:p-8 shadow-xl text-white">
+          <p class="text-sm font-medium text-navy-300 uppercase tracking-widest mb-1">Estimated Federal Tax Owed</p>
+          <p id="displayTaxOwed" class="text-4xl sm:text-5xl font-black mb-4">$0.00</p>
+          <div class="flex items-center gap-6">
+            <div>
+              <p class="text-xs text-navy-400 uppercase tracking-wide">Effective Tax Rate</p>
+              <p id="displayEffectiveRate" class="text-2xl font-bold text-green-400">0.00%</p>
+            </div>
+            <div class="h-8 w-px bg-navy-600"></div>
+            <div>
+              <p class="text-xs text-navy-400 uppercase tracking-wide">Take-Home Pay</p>
+              <p id="displayTakeHome" class="text-2xl font-bold text-blue-300">$0.00</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tax Bracket Breakdown -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h3 class="text-lg font-semibold text-navy-800 mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            Bracket Breakdown
+          </h3>
+
+          <!-- Stacked Bar -->
+          <div id="bracketBar" class="h-8 rounded-full overflow-hidden flex mb-5 bg-slate-100"></div>
+
+          <!-- Bracket Rows -->
+          <div id="bracketBreakdown" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Info Footer -->
+        <p class="text-center text-xs text-navy-400 mt-2">
+          This calculator provides estimates only. Actual tax liability may differ. Tax year 2026 — does not include state taxes, AMT, NIIT, or credits.
+        </p>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center mt-12 text-xs text-navy-400">
+      Built for informational purposes only. Not financial or tax advice.
+    </footer>
+  </div>
+
+  <script>
+    // ─── 2026 Tax Constants ───────────────────────────────────────────────────
+    const STANDARD_DEDUCTIONS = {
+      single: 16100,
+      married: 32200,
+      head: 24150
+    };
+
+    const BRACKETS = {
+      single: [
+        { rate: 0.10, min: 0,      max: 12400  },
+        { rate: 0.12, min: 12400,  max: 50400  },
+        { rate: 0.22, min: 50400,  max: 105700 },
+        { rate: 0.24, min: 105700, max: 201775 },
+        { rate: 0.32, min: 201775, max: 256225 },
+        { rate: 0.35, min: 256225, max: 640600 },
+        { rate: 0.37, min: 640600, max: Infinity }
+      ],
+      married: [
+        { rate: 0.10, min: 0,      max: 24800  },
+        { rate: 0.12, min: 24800,  max: 100800 },
+        { rate: 0.22, min: 100800, max: 211400 },
+        { rate: 0.24, min: 211400, max: 403550 },
+        { rate: 0.32, min: 403550, max: 512450 },
+        { rate: 0.35, min: 512450, max: 768700 },
+        { rate: 0.37, min: 768700, max: Infinity }
+      ],
+      head: [
+        { rate: 0.10, min: 0,      max: 17700  },
+        { rate: 0.12, min: 17700,  max: 67450  },
+        { rate: 0.22, min: 67450,  max: 105700 },
+        { rate: 0.24, min: 105700, max: 201750 },
+        { rate: 0.32, min: 201750, max: 256200 },
+        { rate: 0.35, min: 256200, max: 640600 },
+        { rate: 0.37, min: 640600, max: Infinity }
+      ]
+    };
+
+    const BRACKET_COLORS = [
+      'bg-emerald-400', 'bg-teal-400', 'bg-sky-400', 'bg-blue-400',
+      'bg-indigo-400', 'bg-purple-400', 'bg-rose-400'
+    ];
+
+    const BRACKET_LIGHT_COLORS = [
+      'bg-emerald-50 text-emerald-700', 'bg-teal-50 text-teal-700',
+      'bg-sky-50 text-sky-700', 'bg-blue-50 text-blue-700',
+      'bg-indigo-50 text-indigo-700', 'bg-purple-50 text-purple-700',
+      'bg-rose-50 text-rose-700'
+    ];
+
+    // ─── Formatting Helpers ───────────────────────────────────────────────────
+    function formatCurrency(amount) {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2
+      }).format(amount);
+    }
+
+    function formatPercent(rate) {
+      return (rate * 100).toFixed(2) + '%';
+    }
+
+    // ─── Parse Numeric Input ──────────────────────────────────────────────────
+    function parseNumericInput(value) {
+      const cleaned = value.replace(/[^0-9.]/g, '');
+      const parsed = parseFloat(cleaned);
+      return isNaN(parsed) ? 0 : parsed;
+    }
+
+    // ─── Tax Calculation Engine ───────────────────────────────────────────────
+    function calculateTax(filingStatus, grossIncome, pretaxContributions, deductionType, itemizedAmount) {
+      const agi = Math.max(0, grossIncome - pretaxContributions);
+
+      const standardDeduction = STANDARD_DEDUCTIONS[filingStatus];
+      const deduction = deductionType === 'itemized'
+        ? Math.max(itemizedAmount, standardDeduction)
+        : standardDeduction;
+
+      const taxableIncome = Math.max(0, agi - deduction);
+
+      const brackets = BRACKETS[filingStatus];
+      let totalTax = 0;
+      let marginalRate = 0;
+      const bracketDetails = [];
+
+      for (const bracket of brackets) {
+        if (taxableIncome <= bracket.min) {
+          bracketDetails.push({ rate: bracket.rate, amount: 0, tax: 0 });
+          continue;
+        }
+
+        const taxableInBracket = Math.min(taxableIncome, bracket.max) - bracket.min;
+        const taxInBracket = taxableInBracket * bracket.rate;
+        totalTax += taxInBracket;
+        marginalRate = bracket.rate;
+
+        bracketDetails.push({ rate: bracket.rate, amount: taxableInBracket, tax: taxInBracket });
+      }
+
+      const effectiveRate = grossIncome > 0 ? totalTax / grossIncome : 0;
+      const takeHome = grossIncome - pretaxContributions - totalTax;
+
+      return { agi, deduction, taxableIncome, totalTax, effectiveRate, marginalRate, bracketDetails };
+    }
+
+    // ─── UI Update ────────────────────────────────────────────────────────────
+    function updateUI() {
+      const filingStatus = document.getElementById('filingStatus').value;
+      const grossIncome = parseNumericInput(document.getElementById('grossIncome').value);
+      const pretaxContributions = parseNumericInput(document.getElementById('pretaxContributions').value);
+      const deductionType = document.querySelector('input[name="deductionType"]:checked').value;
+      const itemizedAmount = parseNumericInput(document.getElementById('itemizedAmount').value);
+
+      // Update standard deduction display
+      document.getElementById('standardDeductionDisplay').textContent = formatCurrency(STANDARD_DEDUCTIONS[filingStatus]);
+
+      // Calculate
+      const result = calculateTax(filingStatus, grossIncome, pretaxContributions, deductionType, itemizedAmount);
+
+      // Update summary cards
+      document.getElementById('displayAGI').textContent = formatCurrency(result.agi);
+      document.getElementById('displayDeduction').textContent = formatCurrency(result.deduction);
+      document.getElementById('displayTaxable').textContent = formatCurrency(result.taxableIncome);
+      document.getElementById('displayMarginal').textContent = formatPercent(result.marginalRate);
+
+      // Update main card
+      document.getElementById('displayTaxOwed').textContent = formatCurrency(result.totalTax);
+      document.getElementById('displayEffectiveRate').textContent = formatPercent(result.effectiveRate);
+      document.getElementById('displayTakeHome').textContent = formatCurrency(result.takeHome);
+
+      // Update bracket bar
+      const barContainer = document.getElementById('bracketBar');
+      barContainer.innerHTML = '';
+      if (result.taxableIncome > 0) {
+        result.bracketDetails.forEach((detail, i) => {
+          if (detail.amount > 0) {
+            const pct = (detail.amount / result.taxableIncome) * 100;
+            const segment = document.createElement('div');
+            segment.className = `bracket-bar-segment ${BRACKET_COLORS[i]} h-full relative group cursor-pointer`;
+            segment.style.width = pct + '%';
+            segment.title = `${(detail.rate * 100)}% bracket: ${formatCurrency(detail.amount)} income → ${formatCurrency(detail.tax)} tax`;
+            barContainer.appendChild(segment);
+          }
+        });
+      }
+
+      // Update bracket breakdown rows
+      const breakdownContainer = document.getElementById('bracketBreakdown');
+      breakdownContainer.innerHTML = '';
+      result.bracketDetails.forEach((detail, i) => {
+        const row = document.createElement('div');
+        const isActive = detail.amount > 0;
+        const bgClass = isActive ? BRACKET_LIGHT_COLORS[i] : 'bg-slate-50 text-navy-400';
+        row.className = `flex items-center justify-between px-4 py-3 rounded-xl text-sm ${bgClass} transition-all`;
+
+        const barWidth = isActive && result.taxableIncome > 0
+          ? (detail.amount / (result.taxableIncome || 1)) * 100
+          : 0;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-3 flex-1 min-w-0">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${isActive ? 'bg-white/60' : 'bg-slate-100'} ${isActive ? '' : 'text-navy-300'}">
+              ${(detail.rate * 100)}%
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-medium truncate">${formatCurrency(detail.amount)}</span>
+                <span class="font-semibold ml-2 whitespace-nowrap">${formatCurrency(detail.tax)}</span>
+              </div>
+              ${isActive ? `<div class="h-1.5 rounded-full bg-white/50 overflow-hidden">
+                <div class="h-full ${BRACKET_COLORS[i]} rounded-full bracket-bar-segment" style="width: ${barWidth}%"></div>
+              </div>` : ''}
+            </div>
+          </div>
+        `;
+        breakdownContainer.appendChild(row);
+      });
+    }
+
+    // ─── Input Masking ────────────────────────────────────────────────────────
+    function formatInputField(input) {
+      let value = input.value.replace(/[^0-9.]/g, '');
+      const parts = value.split('.');
+      if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
+      if (parts[1] && parts[1].length > 2) value = parts[0] + '.' + parts[1].slice(0, 2);
+      input.value = value;
+    }
+
+    // ─── Event Listeners ──────────────────────────────────────────────────────
+    document.getElementById('filingStatus').addEventListener('change', updateUI);
+
+    ['grossIncome', 'pretaxContributions', 'itemizedAmount'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => { formatInputField(el); updateUI(); });
+    });
+
+    document.querySelectorAll('input[name="deductionType"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        const isItemized = document.getElementById('deductionItemized').checked;
+        const itemizedSection = document.getElementById('itemizedSection');
+        if (isItemized) {
+          itemizedSection.classList.remove('hidden');
+          itemizedSection.classList.add('fade-in');
+        } else {
+          itemizedSection.classList.add('hidden');
+        }
+        updateUI();
+      });
+    });
+
+    // Initialize
+    updateUI();
+  </script>
+</body>
+</html>
