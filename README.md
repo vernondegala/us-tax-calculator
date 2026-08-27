@@ -63,10 +63,10 @@ git push
 5. Set **Branch** to `main` and folder to `/ (root)`
 6. Click **Save**
 
-Your site will be live at:
+My site will be live at:
 
 ```
-https://<YOUR_USERNAME>.github.io/<REPO_NAME>/
+https://vernondegala.github.io/us-tax-calculator/
 ```
 
 > It may take 1–2 minutes for the first deployment to propagate.
