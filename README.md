@@ -129,6 +129,4 @@ https://vernondegala.github.io/us-tax-calculator/
 
 This calculator provides **estimates only**. Actual tax liability may differ based on additional income types, deductions, credits, Alternative Minimum Tax (AMT), Net Investment Income Tax (NIIT), and other factors. This tool does **not** include state or local taxes. This is not financial or tax advice.
 
-## License
 
-MIT
