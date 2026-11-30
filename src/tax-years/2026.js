@@ -1,7 +1,11 @@
 /**
  * Federal income tax figures for tax year 2026.
  *
- * Source: IRS Rev. Proc. 2025-32 (2026 inflation adjustments).
+ * Sources:
+ *   Income tax brackets and standard deductions: IRS Rev. Proc. 2025-32.
+ *   Social Security wage base: SSA 2026 COLA announcement.
+ *   Medicare and Additional Medicare: IRC §3101(b); the Additional Medicare
+ *   thresholds are set by law and are not adjusted for inflation.
  *
  * Each bracket lists its rate and the top of its range (`upTo`), in taxable
  * income. The last bracket has `upTo: null`, meaning no upper limit.
@@ -12,7 +16,17 @@
 (function (root) {
   const year = {
     year: 2026,
-    source: 'IRS Rev. Proc. 2025-32',
+    source: 'IRS Rev. Proc. 2025-32; SSA 2026 wage base',
+    fica: {
+      // Employee share. The wage base applies to each person separately.
+      socialSecurity: { rate: 0.062, wageBase: 184500 },
+      medicare: { rate: 0.0145 },
+      // Applies to combined Medicare wages above the threshold (by filing status).
+      additionalMedicare: {
+        rate: 0.009,
+        threshold: { single: 200000, married: 250000, separate: 125000, head: 200000 }
+      }
+    },
     standardDeduction: {
       single: 16100,
       married: 32200,

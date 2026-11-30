@@ -1,6 +1,6 @@
 # US Personal Income Tax Calculator — 2026
 
-A single-page, real-time US federal income tax calculator for tax year 2026. Enter your income details and instantly see your estimated tax liability, effective rate, marginal bracket, and a visual breakdown across all tax brackets.
+A single-page, real-time US federal income tax and payroll tax (FICA) calculator for tax year 2026. Enter your wages and instantly see your estimated income tax, Social Security and Medicare, take-home pay, effective and marginal rates, and a visual breakdown of where your pay goes.
 
 ## Features
 
@@ -9,7 +9,10 @@ A single-page, real-time US federal income tax calculator for tax year 2026. Ent
 - **Progressive bracket engine** — accurately calculates tax across all 7 brackets
 - **Visual bracket breakdown** — stacked bar and per-bracket row detail
 - **Standard & itemized deductions** — automatically uses the larger when itemized
-- **Pre-tax contributions** — 401(k), HSA, and other pre-tax deductions reduce AGI
+- **FICA payroll taxes** — Social Security (6.2% up to the wage base, per person), Medicare (1.45%), and Additional Medicare (0.9% above the threshold for your filing status)
+- **Two-earner households** — spouse wages entered separately so the Social Security cap is applied to each person
+- **Pre-tax deductions handled correctly** — traditional 401(k)/403(b) lowers income tax only; HSA and payroll health premiums lower income tax and FICA
+- **Take-home pay breakdown** — see what goes to retirement, health, income tax, Social Security, Medicare, and your pocket
 - **Currency & percentage formatting** — all outputs display as `$XX,XXX.XX` and `XX.XX%`
 - **Tested** — the tax engine has automated tests that run on every push
 
@@ -17,8 +20,8 @@ A single-page, real-time US federal income tax calculator for tax year 2026. Ent
 
 1. Open `index.html` in any modern web browser
 2. Select your **filing status** (Single, Married Filing Jointly, Married Filing Separately, or Head of Household)
-3. Enter your **gross income / W-2 wages**
-4. Enter any **pre-tax contributions** (401k, HSA, etc.) — defaults to $0
+3. Enter your **gross wages** before any pre-tax deductions (if Married Filing Jointly, also enter your spouse's wages)
+4. Enter any **traditional 401(k)/403(b)** contributions and any **HSA / health premiums** paid through payroll — both default to $0
 5. Choose **Standard** or **Itemized** deduction — if itemized, enter your amount
 6. Results update instantly on the right panel
 
@@ -26,13 +29,15 @@ A single-page, real-time US federal income tax calculator for tax year 2026. Ent
 
 | Field | Description |
 |---|---|
-| **AGI** | Adjusted Gross Income (Gross Income minus Pre-Tax Contributions) |
+| **AGI** | Adjusted Gross Income (gross wages minus 401(k) and HSA/health deductions) |
 | **Deduction** | Standard deduction or itemized amount (whichever is higher) |
 | **Taxable Income** | AGI minus deduction, floored at $0 |
 | **Marginal Rate** | The highest bracket your last dollar falls into |
-| **Federal Tax Owed** | Total estimated federal income tax |
-| **Effective Tax Rate** | Tax owed divided by gross income |
-| **Take-Home Pay** | Gross income minus pre-tax contributions minus tax |
+| **Federal Income Tax** | Total estimated federal income tax |
+| **Income Tax Rate** | Income tax divided by gross wages |
+| **Total Rate (incl. FICA)** | Income tax plus FICA, divided by gross wages |
+| **Social Security / Medicare** | Employee share of FICA payroll taxes |
+| **Take-Home Pay** | Gross wages minus pre-tax deductions, income tax, and FICA |
 
 ## Host on GitHub Pages
 
@@ -80,7 +85,7 @@ https://vernondegala.github.io/us-tax-calculator/
 ├── src/
 │   ├── tax-engine.js        # Tax calculation logic (no DOM; runs in browser and Node)
 │   └── tax-years/
-│       └── 2026.js          # 2026 brackets and standard deductions
+│       └── 2026.js          # 2026 brackets, standard deductions, and FICA figures
 ├── tests/
 │   └── tax-engine.test.js   # Automated tests for the engine
 └── .github/workflows/
@@ -107,7 +112,7 @@ Contributions are welcome. Please open an issue or pull request, and include tes
 
 ## Tax Data (Tax Year 2026)
 
-Source: IRS Rev. Proc. 2025-32.
+Sources: IRS Rev. Proc. 2025-32 (brackets and standard deductions); Social Security Administration (2026 wage base).
 
 ### Standard Deductions
 
@@ -117,6 +122,16 @@ Source: IRS Rev. Proc. 2025-32.
 | Married Filing Jointly | $32,200 |
 | Married Filing Separately | $16,100 |
 | Head of Household | $24,150 |
+
+### Payroll Taxes (FICA) — Employee Share
+
+| Tax | Rate | Applies To |
+|---|---|---|
+| Social Security | 6.2% | Wages up to $184,500 per person |
+| Medicare | 1.45% | All wages |
+| Additional Medicare | 0.9% | Wages above $200,000 (Single, Head of Household), $250,000 (Married Filing Jointly), or $125,000 (Married Filing Separately) |
+
+Traditional 401(k)/403(b) contributions are still subject to FICA. HSA contributions and health premiums paid through payroll (Section 125) are not.
 
 ### Tax Brackets — Single
 
@@ -170,7 +185,9 @@ Same as Single, except the 35% bracket ends at $384,350.
 
 ## Disclaimer
 
-This calculator provides **estimates only**. Actual tax liability may differ based on additional income types, deductions, credits, Alternative Minimum Tax (AMT), Net Investment Income Tax (NIIT), and other factors. This tool does **not** include state or local taxes. This is not financial or tax advice.
+This calculator provides **estimates only**. Actual tax liability may differ based on additional income types, deductions, credits, Alternative Minimum Tax (AMT), Net Investment Income Tax (NIIT), and other factors. This tool covers W-2 wages only and does **not** include state or local taxes or self-employment tax. This is not financial or tax advice.
+
+For married couples filing jointly, HSA and health premiums are entered as one household amount and split between spouses in proportion to their wages when applying the Social Security cap.
 
 Tax is calculated with the bracket formula. For taxable income under $100,000 the IRS uses tax tables built on $50 bands, so its figure can differ from this calculator's by a few dollars.
 
