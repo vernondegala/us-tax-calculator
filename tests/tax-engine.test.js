@@ -54,7 +54,6 @@ test('single, $75,000 wages', () => {
   assert.equal(r.taxableIncome, 58900);
   assert.equal(r.totalTax, 7670);
   assert.equal(r.marginalRate, 0.22);
-  assert.equal(r.takeHome, 67330);
 });
 
 test('single, $1,000,000 wages reaches the 37% bracket', () => {
@@ -68,12 +67,11 @@ test('single, $1,000,000 wages reaches the 37% bracket', () => {
 
 test('married filing jointly, $150,000 wages with $20,000 401(k)', () => {
   // AGI 130,000; taxable 97,800: 2,480 + 12% × 73,000 (8,760) = 11,240
-  const r = calc({ filingStatus: 'married', grossIncome: 150000, pretaxContributions: 20000 });
+  const r = calc({ filingStatus: 'married', grossIncome: 150000, retirementContributions: 20000 });
   assert.equal(r.agi, 130000);
   assert.equal(r.taxableIncome, 97800);
   assert.equal(r.totalTax, 11240);
   assert.equal(r.marginalRate, 0.12);
-  assert.equal(r.takeHome, 118760);
 });
 
 test('head of household, $60,000 wages', () => {
@@ -113,17 +111,18 @@ test('itemized deduction smaller than standard falls back to standard', () => {
 
 // ─── Edge cases ───────────────────────────────────────────────────────────────
 
-test('pre-tax contributions larger than income floor AGI at zero', () => {
-  const r = calc({ filingStatus: 'single', grossIncome: 10000, pretaxContributions: 15000 });
+test('contributions larger than wages are capped at wages', () => {
+  const r = calc({ filingStatus: 'single', grossIncome: 10000, retirementContributions: 15000 });
+  assert.equal(r.retirementContributions, 10000);
   assert.equal(r.agi, 0);
   assert.equal(r.totalTax, 0);
   assert.equal(r.takeHome, 0);
 });
 
 test('negative and non-numeric inputs are treated as zero', () => {
-  const r = calc({ filingStatus: 'single', grossIncome: -5000, pretaxContributions: 'abc' });
+  const r = calc({ filingStatus: 'single', grossIncome: -5000, retirementContributions: 'abc' });
   assert.equal(r.grossIncome, 0);
-  assert.equal(r.pretaxContributions, 0);
+  assert.equal(r.retirementContributions, 0);
   assert.equal(r.totalTax, 0);
 });
 
@@ -147,4 +146,95 @@ test('take-home pay is always a number (regression: was $NaN)', () => {
   const r = calc({ filingStatus: 'single', grossIncome: 75000 });
   assert.equal(typeof r.takeHome, 'number');
   assert.ok(Number.isFinite(r.takeHome));
+});
+
+// ─── FICA (2026: SS 6.2% to $184,500 per person, Medicare 1.45%, +0.9% over threshold) ───
+
+test('2026 FICA figures', () => {
+  assert.equal(TY2026.fica.socialSecurity.wageBase, 184500);
+  assert.equal(TY2026.fica.socialSecurity.rate, 0.062);
+  assert.equal(TY2026.fica.medicare.rate, 0.0145);
+  assert.equal(TY2026.fica.additionalMedicare.rate, 0.009);
+  for (const status of Object.keys(FILING_STATUSES)) {
+    assert.ok(TY2026.fica.additionalMedicare.threshold[status] > 0, `threshold for ${status}`);
+  }
+});
+
+test('single, $75,000 wages: FICA and take-home', () => {
+  // SS 4,650 + Medicare 1,087.50 = 5,737.50
+  // Take-home: 75,000 − 7,670 income tax − 5,737.50 FICA = 61,592.50
+  const r = calc({ filingStatus: 'single', grossIncome: 75000 });
+  assert.equal(r.fica.socialSecurity, 4650);
+  assert.equal(r.fica.medicare, 1087.5);
+  assert.equal(r.fica.additionalMedicare, 0);
+  assert.equal(r.fica.total, 5737.5);
+  assert.equal(r.totalFederalTax, 13407.5);
+  assert.equal(r.takeHome, 61592.5);
+});
+
+test('401(k) lowers income tax but not FICA', () => {
+  // Taxable 48,900: 1,240 + 12% × 36,500 (4,380) = 5,620
+  // Take-home: 75,000 − 10,000 − 5,620 − 5,737.50 = 53,642.50
+  const r = calc({ filingStatus: 'single', grossIncome: 75000, retirementContributions: 10000 });
+  assert.equal(r.totalTax, 5620);
+  assert.equal(r.fica.total, 5737.5);
+  assert.equal(r.takeHome, 53642.5);
+});
+
+test('HSA / health premiums lower both income tax and FICA', () => {
+  // FICA wages 70,000: SS 4,340 + Medicare 1,015 = 5,355
+  // Taxable 53,900: 5,800 + 22% × 3,500 (770) = 6,570
+  const r = calc({ filingStatus: 'single', grossIncome: 75000, healthContributions: 5000 });
+  assert.equal(r.fica.total, 5355);
+  assert.equal(r.totalTax, 6570);
+  assert.equal(r.takeHome, 75000 - 5000 - 6570 - 5355);
+});
+
+test('Social Security stops at the wage base; Additional Medicare starts at $200k (single)', () => {
+  // SS 184,500 × 6.2% = 11,439; Medicare 3,625; Additional 50,000 × 0.9% = 450
+  const r = calc({ filingStatus: 'single', grossIncome: 250000 });
+  assert.equal(r.fica.socialSecurity, 11439);
+  assert.equal(r.fica.medicare, 3625);
+  assert.equal(r.fica.additionalMedicare, 450);
+  assert.equal(r.fica.total, 15514);
+});
+
+test('MFJ: Social Security wage base applies to each spouse separately', () => {
+  // Two earners at 150,000: SS 2 × 9,300 = 18,600; Medicare 4,350; Additional (300k − 250k) × 0.9% = 450
+  const two = calc({ filingStatus: 'married', grossIncome: 150000, spouseIncome: 150000 });
+  assert.equal(two.grossIncome, 300000);
+  assert.equal(two.fica.socialSecurity, 18600);
+  assert.equal(two.fica.medicare, 4350);
+  assert.equal(two.fica.additionalMedicare, 450);
+
+  // One earner at 300,000: SS capped at 11,439
+  const one = calc({ filingStatus: 'married', grossIncome: 300000 });
+  assert.equal(one.fica.socialSecurity, 11439);
+  assert.equal(one.totalTax, two.totalTax, 'income tax is the same either way');
+});
+
+test('MFJ: health contributions split between spouses by share of wages', () => {
+  // Wages 200,000 / 100,000, health 6,000 → FICA wages 196,000 / 98,000
+  // SS 11,439 + 6,076 = 17,515; Medicare 294,000 × 1.45% = 4,263; Additional 44,000 × 0.9% = 396
+  const r = calc({ filingStatus: 'married', grossIncome: 200000, spouseIncome: 100000, healthContributions: 6000 });
+  assert.equal(r.fica.socialSecurity, 17515);
+  assert.equal(r.fica.medicare, 4263);
+  assert.equal(r.fica.additionalMedicare, 396);
+  assert.equal(r.fica.total, 22174);
+});
+
+test('Additional Medicare threshold is $125k for married filing separately', () => {
+  const r = calc({ filingStatus: 'separate', grossIncome: 150000 });
+  assert.equal(r.fica.additionalMedicare, 225);
+});
+
+test('Additional Medicare threshold is $200k for head of household', () => {
+  const r = calc({ filingStatus: 'head', grossIncome: 220000 });
+  assert.equal(r.fica.additionalMedicare, 180);
+});
+
+test('spouse wages are ignored unless filing jointly', () => {
+  const withSpouse = calc({ filingStatus: 'single', grossIncome: 75000, spouseIncome: 50000 });
+  const without = calc({ filingStatus: 'single', grossIncome: 75000 });
+  assert.deepEqual(withSpouse, without);
 });

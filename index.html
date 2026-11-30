@@ -41,7 +41,7 @@
         </div>
         <h1 class="text-3xl sm:text-4xl font-bold text-navy-900">US Tax Calculator</h1>
       </div>
-      <p class="text-navy-500 text-sm font-medium tracking-wide">2026 Federal Income Tax — Real-Time Estimate</p>
+      <p class="text-navy-500 text-sm font-medium tracking-wide">2026 Federal Income &amp; Payroll Tax — Real-Time Estimate</p>
     </header>
 
     <!-- Main Grid -->
@@ -68,22 +68,45 @@
 
             <!-- Gross Income -->
             <div>
-              <label class="block text-sm font-medium text-navy-700 mb-1.5">Gross Income / W-2 Wages</label>
+              <label for="grossIncome" class="block text-sm font-medium text-navy-700 mb-1.5">Your Gross Wages <span class="font-normal text-navy-400">(before pre-tax deductions)</span></label>
               <div class="relative">
                 <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-400 font-semibold">$</span>
-                <input type="text" id="grossIncome" inputmode="numeric" placeholder="0.00"
+                <input type="text" id="grossIncome" inputmode="decimal" placeholder="0.00"
                   class="tax-input w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-navy-800 font-medium focus:outline-none transition-all" />
               </div>
             </div>
 
-            <!-- Pre-Tax Contributions -->
-            <div>
-              <label class="block text-sm font-medium text-navy-700 mb-1.5">Pre-Tax Contributions (401k / HSA)</label>
+            <!-- Spouse Wages (Married Filing Jointly only) -->
+            <div id="spouseSection" class="hidden fade-in">
+              <label for="spouseIncome" class="block text-sm font-medium text-navy-700 mb-1.5">Spouse's Gross Wages</label>
               <div class="relative">
                 <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-400 font-semibold">$</span>
-                <input type="text" id="pretaxContributions" inputmode="numeric" placeholder="0.00"
+                <input type="text" id="spouseIncome" inputmode="decimal" placeholder="0.00"
                   class="tax-input w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-navy-800 font-medium focus:outline-none transition-all" />
               </div>
+              <p class="text-xs text-navy-400 mt-1">Entered separately because the Social Security cap applies to each person.</p>
+            </div>
+
+            <!-- Retirement Contributions -->
+            <div>
+              <label for="retirementContributions" class="block text-sm font-medium text-navy-700 mb-1.5">Traditional 401(k) / 403(b)</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-400 font-semibold">$</span>
+                <input type="text" id="retirementContributions" inputmode="decimal" placeholder="0.00"
+                  class="tax-input w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-navy-800 font-medium focus:outline-none transition-all" />
+              </div>
+              <p class="text-xs text-navy-400 mt-1">Lowers income tax. Still subject to Social Security and Medicare.</p>
+            </div>
+
+            <!-- Health Contributions -->
+            <div>
+              <label for="healthContributions" class="block text-sm font-medium text-navy-700 mb-1.5">HSA / Health Premiums (through payroll)</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-400 font-semibold">$</span>
+                <input type="text" id="healthContributions" inputmode="decimal" placeholder="0.00"
+                  class="tax-input w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-navy-800 font-medium focus:outline-none transition-all" />
+              </div>
+              <p class="text-xs text-navy-400 mt-1">Lowers both income tax and Social Security / Medicare.</p>
             </div>
 
             <!-- Deduction Type -->
@@ -144,19 +167,36 @@
 
         <!-- Main Tax Owed Card -->
         <div class="bg-gradient-to-br from-navy-800 to-navy-900 rounded-2xl p-6 sm:p-8 shadow-xl text-white">
-          <p class="text-sm font-medium text-navy-300 uppercase tracking-widest mb-1">Estimated Federal Tax Owed</p>
+          <p class="text-sm font-medium text-navy-300 uppercase tracking-widest mb-1">Estimated Federal Income Tax</p>
           <p id="displayTaxOwed" class="text-4xl sm:text-5xl font-black mb-4">$0.00</p>
-          <div class="flex items-center gap-6">
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
             <div>
-              <p class="text-xs text-navy-400 uppercase tracking-wide">Effective Tax Rate</p>
+              <p class="text-xs text-navy-400 uppercase tracking-wide">Income Tax Rate</p>
               <p id="displayEffectiveRate" class="text-2xl font-bold text-green-400">0.00%</p>
             </div>
-            <div class="h-8 w-px bg-navy-600"></div>
+            <div class="h-8 w-px bg-navy-600 hidden sm:block"></div>
+            <div>
+              <p class="text-xs text-navy-400 uppercase tracking-wide">Total Rate (incl. FICA)</p>
+              <p id="displayTotalRate" class="text-2xl font-bold text-amber-300">0.00%</p>
+            </div>
+            <div class="h-8 w-px bg-navy-600 hidden sm:block"></div>
             <div>
               <p class="text-xs text-navy-400 uppercase tracking-wide">Take-Home Pay</p>
               <p id="displayTakeHome" class="text-2xl font-bold text-blue-300">$0.00</p>
             </div>
           </div>
+        </div>
+
+        <!-- Paycheck Breakdown -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h3 class="text-lg font-semibold text-navy-800 mb-1 flex items-center gap-2">
+            <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            Where Your Pay Goes
+          </h3>
+          <p class="text-xs text-navy-400 mb-4">Annual amounts. FICA is the employee share of Social Security and Medicare.</p>
+
+          <div id="paycheckBar" class="h-8 rounded-full overflow-hidden flex mb-5 bg-slate-100"></div>
+          <div id="paycheckBreakdown" class="divide-y divide-slate-100 text-sm"></div>
         </div>
 
         <!-- Tax Bracket Breakdown -->
@@ -175,7 +215,7 @@
 
         <!-- Info Footer -->
         <p class="text-center text-xs text-navy-400 mt-2">
-          This calculator provides estimates only. Actual tax liability may differ. Tax year 2026 — does not include state taxes, AMT, NIIT, or credits.
+          This calculator provides estimates only. Actual tax liability may differ. Tax year 2026, W-2 wages only — does not include state taxes, self-employment tax, AMT, NIIT, or credits.
         </p>
       </div>
     </div>
@@ -223,19 +263,78 @@
       return isNaN(parsed) ? 0 : parsed;
     }
 
+    // ─── Paycheck Breakdown ───────────────────────────────────────────────────
+    function renderPaycheck(result) {
+      const { fica } = result;
+      const ssBase = formatCurrency(TAX_YEAR.fica.socialSecurity.wageBase).replace('.00', '');
+      const addlThreshold = formatCurrency(TAX_YEAR.fica.additionalMedicare.threshold[result.filingStatus]).replace('.00', '');
+      const items = [
+        { label: 'Traditional 401(k) / 403(b)', amount: result.retirementContributions, color: 'bg-violet-400', hideIfZero: true },
+        { label: 'HSA / health premiums', amount: result.healthContributions, color: 'bg-fuchsia-400', hideIfZero: true },
+        { label: 'Federal income tax', amount: result.totalTax, color: 'bg-navy-700' },
+        { label: 'Social Security', note: `6.2% up to ${ssBase} per person`, amount: fica.socialSecurity, color: 'bg-amber-400' },
+        { label: 'Medicare', note: '1.45% of all wages', amount: fica.medicare, color: 'bg-orange-400' },
+        { label: 'Additional Medicare', note: `0.9% over ${addlThreshold}`, amount: fica.additionalMedicare, color: 'bg-red-400', hideIfZero: true },
+        { label: 'Take-home pay', amount: result.takeHome, color: 'bg-emerald-400', total: true }
+      ].filter(item => !(item.hideIfZero && item.amount === 0));
+
+      const gross = result.grossIncome;
+
+      const bar = document.getElementById('paycheckBar');
+      bar.innerHTML = '';
+      if (gross > 0) {
+        items.forEach(item => {
+          if (item.amount <= 0) return;
+          const segment = document.createElement('div');
+          segment.className = `bracket-bar-segment ${item.color} h-full`;
+          segment.style.width = (item.amount / gross) * 100 + '%';
+          segment.title = `${item.label}: ${formatCurrency(item.amount)}`;
+          bar.appendChild(segment);
+        });
+      }
+
+      const list = document.getElementById('paycheckBreakdown');
+      list.innerHTML = `
+        <div class="flex items-center justify-between py-2.5 font-semibold text-navy-800">
+          <span>Gross wages</span><span>${formatCurrency(gross)}</span>
+        </div>
+        ${items.map(item => `
+          <div class="flex items-center justify-between py-2.5 ${item.total ? 'font-bold text-emerald-700' : 'text-navy-600'}">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${item.color}"></span>
+              <span class="truncate">${item.label}${item.note ? ` <span class="text-xs text-navy-400 font-normal">· ${item.note}</span>` : ''}</span>
+            </span>
+            <span class="flex items-center gap-3 whitespace-nowrap ml-2">
+              <span class="text-xs text-navy-400 w-12 text-right">${gross > 0 ? formatPercent(item.amount / gross) : '0.00%'}</span>
+              <span class="w-28 text-right">${item.total ? '' : '−'}${formatCurrency(item.amount)}</span>
+            </span>
+          </div>`).join('')}
+        <div class="flex items-center justify-between py-2.5 text-xs text-navy-500">
+          <span>Total federal taxes (income tax + FICA)</span><span class="font-semibold">${formatCurrency(result.totalFederalTax)}</span>
+        </div>
+      `;
+    }
+
     // ─── UI Update ────────────────────────────────────────────────────────────
     function updateUI() {
       const filingStatus = document.getElementById('filingStatus').value;
       const grossIncome = parseNumericInput(document.getElementById('grossIncome').value);
-      const pretaxContributions = parseNumericInput(document.getElementById('pretaxContributions').value);
+      const spouseIncome = parseNumericInput(document.getElementById('spouseIncome').value);
+      const retirementContributions = parseNumericInput(document.getElementById('retirementContributions').value);
+      const healthContributions = parseNumericInput(document.getElementById('healthContributions').value);
       const deductionType = document.querySelector('input[name="deductionType"]:checked').value;
       const itemizedAmount = parseNumericInput(document.getElementById('itemizedAmount').value);
+
+      // Spouse wages only apply when filing jointly
+      document.getElementById('spouseSection').classList.toggle('hidden', filingStatus !== 'married');
 
       // Update standard deduction display
       document.getElementById('standardDeductionDisplay').textContent = formatCurrency(TAX_YEAR.standardDeduction[filingStatus]);
 
       // Calculate
-      const result = TaxEngine.calculateTax(TAX_YEAR, { filingStatus, grossIncome, pretaxContributions, deductionType, itemizedAmount });
+      const result = TaxEngine.calculateTax(TAX_YEAR, {
+        filingStatus, grossIncome, spouseIncome, retirementContributions, healthContributions, deductionType, itemizedAmount
+      });
 
       // Update summary cards
       document.getElementById('displayAGI').textContent = formatCurrency(result.agi);
@@ -246,7 +345,10 @@
       // Update main card
       document.getElementById('displayTaxOwed').textContent = formatCurrency(result.totalTax);
       document.getElementById('displayEffectiveRate').textContent = formatPercent(result.effectiveRate);
+      document.getElementById('displayTotalRate').textContent = formatPercent(result.totalEffectiveRate);
       document.getElementById('displayTakeHome').textContent = formatCurrency(result.takeHome);
+
+      renderPaycheck(result);
 
       // Update bracket bar
       const barContainer = document.getElementById('bracketBar');
@@ -309,7 +411,7 @@
     // ─── Event Listeners ──────────────────────────────────────────────────────
     document.getElementById('filingStatus').addEventListener('change', updateUI);
 
-    ['grossIncome', 'pretaxContributions', 'itemizedAmount'].forEach(id => {
+    ['grossIncome', 'spouseIncome', 'retirementContributions', 'healthContributions', 'itemizedAmount'].forEach(id => {
       const el = document.getElementById(id);
       el.addEventListener('input', () => { formatInputField(el); updateUI(); });
     });
