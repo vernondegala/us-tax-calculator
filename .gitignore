@@ -1,0 +1,13 @@
+# IDE
+.idea/
+.vscode/
+
+# Python virtualenv
+.venv/
+__pycache__/
+
+# Node
+node_modules/
+
+# macOS
+.DS_Store
